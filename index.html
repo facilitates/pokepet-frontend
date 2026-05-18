@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>PokéDex · 宝可梦图鉴</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d0d1a;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Segoe UI',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overflow-x:hidden}
+
+/* ========== 图鉴外壳 ========== */
+.pokedex{
+  position:relative;width:min(680px,96vw);
+  background:linear-gradient(170deg,#f04040 0%,#d42828 30%,#b81818 55%,#a01010 100%);
+  border-radius:22px;padding:16px 18px 12px;
+  box-shadow:
+    0 0 0 4px #7a0000,
+    0 0 0 8px #500000,
+    0 0 0 10px #2a0000,
+    0 16px 48px rgba(0,0,0,.6),
+    inset 0 2px 6px rgba(255,255,255,.08),
+    inset 0 -4px 12px rgba(0,0,0,.15);
+}
+.pokedex::after{content:'';position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);width:60px;height:14px;background:linear-gradient(to bottom,#555,#222);border-radius:0 0 8px 8px;z-index:-1}
+
+/* ========== 指示灯 ========== */
+.dex-lights{display:flex;gap:12px;padding:0 8px 12px;align-items:center}
+.dex-light{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(0,0,0,.35);position:relative}
+.dex-light.blue{background:#48c8f8;box-shadow:0 0 12px #48c8f8,inset 0 -2px 3px rgba(0,0,0,.2)}
+.dex-light.red{background:#f84848;box-shadow:0 0 10px #f84848,inset 0 -2px 3px rgba(0,0,0,.2)}
+.dex-light.yellow{background:#f8d848;box-shadow:0 0 10px #f8d848,inset 0 -2px 3px rgba(0,0,0,.2)}
+.dex-light.green{background:#48f880;box-shadow:0 0 8px #48f880,inset 0 -2px 3px rgba(0,0,0,.2)}
+
+/* ========== 屏幕 ========== */
+.screen-bezel{
+  background:linear-gradient(135deg,#252525,#181818);
+  border-radius:14px;padding:12px;
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.04);
+}
+.screen{
+  background:#081018;border-radius:8px;overflow:hidden;position:relative;
+  height:400px;box-shadow:inset 0 0 30px rgba(0,0,0,.5);
+}
+.screen-header{
+  position:absolute;top:0;left:0;right:0;z-index:10;padding:10px 14px;
+  display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(to bottom,rgba(0,0,0,.6),transparent);
+  pointer-events:none;
+}
+.screen-header>*{pointer-events:auto}
+.screen-header .user-label{color:rgba(255,255,255,.5);font-size:11px;letter-spacing:.05em}
+.screen-header .mood{font-size:20px}
+.screen-header button{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  color:rgba(255,255,255,.4);padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;
+  transition:all .2s;
+}
+.screen-header button:hover{background:rgba(255,255,255,.12);color:rgba(255,255,255,.7)}
+
+#c{display:block;width:100%;height:100%}
+
+/* ========== 底部控制区 ========== */
+.controls{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 8px 4px;gap:8px;
+}
+
+/* D-Pad */
+.dpad{
+  display:grid;grid-template-columns:34px 34px 34px;
+  grid-template-rows:34px 34px 34px;gap:2px;
+  flex-shrink:0;
+}
+.dpad button{
+  width:34px;height:34px;border-radius:6px;
+  border:2px solid rgba(0,0,0,.35);
+  background:linear-gradient(135deg,#3a3a3a,#242424);
+  color:rgba(255,255,255,.4);font-size:14px;cursor:pointer;
+  transition:all .12s;display:flex;align-items:center;justify-content:center;
+}
+.dpad button:active{background:#505050;transform:scale(.9)}
+.dpad .empty{background:transparent;border:none;pointer-events:none}
+.dpad .center-btn{
+  width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle,#eee 30%,#e04040 30%,#e04040 46%,#1a1a1a 46%,#1a1a1a 54%,#eee 54%);
+  border:3px solid #111;box-shadow:0 0 8px rgba(255,255,255,.08);
+  cursor:pointer;transition:all .15s;
+}
+.dpad .center-btn:active{transform:scale(.85);box-shadow:0 0 20px rgba(255,255,255,.15)}
+
+/* 功能按钮 */
+.fn-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.fn-btns button{
+  padding:7px 12px;border-radius:8px;
+  border:2px solid rgba(0,0,0,.3);
+  background:linear-gradient(135deg,#3a3a4a,#1e1e2a);
+  color:rgba(255,255,255,.5);font-size:11px;cursor:pointer;
+  letter-spacing:.04em;transition:all .15s;
+}
+.fn-btns button:hover{background:#3e3e50;color:rgba(255,255,255,.75)}
+.fn-btns button.active{background:#3040a0;border-color:#4050c0;color:#80a0f0}
+
+/* ========== 精灵球选择盘 ========== */
+.ball-tray{
+  display:flex;justify-content:center;gap:10px;padding:8px 0 4px;
+}
+.pokeball{
+  width:38px;height:38px;border-radius:50%;cursor:pointer;
+  transition:all .25s;position:relative;
+}
+.pokeball:hover{transform:translateY(-4px)}
+.pokeball.active{transform:translateY(-6px);animation:ballPop .5s ease-in-out}
+.pokeball .inner{
+  width:100%;height:100%;border-radius:50%;
+  background:linear-gradient(to bottom,#eee 0%,#eee 47%,#1a1a1a 47%,#1a1a1a 53%,#e04040 53%,#e04040 100%);
+  border:3px solid #111;position:relative;
+  box-shadow:0 2px 8px rgba(0,0,0,.3),inset 0 -2px 3px rgba(0,0,0,.1);
+}
+.pokeball .inner::after{
+  content:'';position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);width:9px;height:9px;
+  border-radius:50%;background:#fff;border:2px solid #1a1a1a;z-index:2;
+}
+.pokeball .inner::before{
+  content:'';position:absolute;top:45%;left:0;right:0;height:3px;background:#1a1a1a;z-index:1;
+}
+@keyframes ballPop{0%,100%{transform:translateY(-6px)}50%{transform:translateY(-14px)}}
+
+/* ========== 召唤光效 ========== */
+.summon-fx{display:none;position:absolute;inset:0;z-index:50;pointer-events:none;overflow:hidden}
+.summon-fx.active{display:block}
+.summon-fx .beam{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:50px;height:0;background:linear-gradient(to top,transparent,rgba(255,255,200,.7),rgba(255,255,200,.1),transparent);
+  border-radius:50%;animation:beamUp .7s ease-out forwards;
+}
+@keyframes beamUp{0%{opacity:0;height:0}25%{opacity:1}100%{opacity:0;height:100%}}
+
+/* ========== 气泡 & 爱心 ========== */
+#bubble{
+  position:fixed;z-index:80;pointer-events:none;
+  background:rgba(10,16,28,.92);color:#c8d8f0;
+  padding:6px 14px;border-radius:12px;font-size:12px;
+  letter-spacing:.04em;border:1px solid rgba(255,255,255,.08);
+  opacity:0;transform:translate(-50%,0);transition:opacity .3s;white-space:nowrap;
+}
+#bubble.show{opacity:1}
+#bubble::after{content:'';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid rgba(10,16,28,.92)}
+.float-heart{position:fixed;z-index:75;pointer-events:none;font-size:18px;animation:heartUp 1s ease-out forwards}
+@keyframes heartUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-50px) scale(1.3)}}
+
+/* ========== 弹窗 ========== */
+.modal-overlay{
+  position:fixed;inset:0;z-index:100;background:rgba(4,8,18,.88);
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+.modal-overlay.hidden{display:none}
+.modal-box{
+  background:linear-gradient(160deg,#1e2432,#141a26);
+  border:1px solid rgba(255,255,255,.08);border-radius:16px;
+  padding:28px 32px;text-align:center;max-width:340px;width:90%;
+  box-shadow:0 8px 40px rgba(0,0,0,.5);
+}
+.modal-box h3{color:#c0c8e0;font-weight:400;font-size:16px;letter-spacing:.06em;margin-bottom:6px}
+.modal-box .sub{color:rgba(255,255,255,.25);font-size:11px;margin-bottom:18px;letter-spacing:.04em}
+.modal-box input{
+  width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  color:#d0d8f0;padding:10px 14px;border-radius:10px;font-size:14px;
+  text-align:center;outline:none;letter-spacing:.06em;margin-bottom:6px;transition:border .3s;
+}
+.modal-box input:focus{border-color:rgba(140,160,240,.4)}
+.modal-box button{
+  background:rgba(100,150,240,.1);border:1px solid rgba(100,150,240,.2);
+  color:#80a8f0;padding:8px 24px;border-radius:10px;font-size:13px;
+  cursor:pointer;letter-spacing:.06em;margin-top:8px;transition:all .2s;
+}
+.modal-box button:hover{background:rgba(110,160,255,.18)}
+.modal-box .profile-list{text-align:left;margin-top:10px;max-height:150px;overflow-y:auto}
+.modal-box .profile-item{
+  padding:8px 12px;border-radius:8px;cursor:pointer;
+  color:rgba(255,255,255,.45);font-size:13px;
+  display:flex;justify-content:space-between;align-items:center;
+  letter-spacing:.04em;transition:all .2s;
+}
+.modal-box .profile-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.7)}
+.modal-box .profile-item .del{
+  color:rgba(255,100,100,.35);font-size:11px;cursor:pointer;padding:2px 6px;
+}
+.modal-box .profile-item .del:hover{color:rgba(255,100,100,.75)}
+
+/* ========== 响应式 ========== */
+@media(max-width:600px){
+  .screen{height:300px}
+  .dpad button{width:28px;height:28px;font-size:12px}
+  .dpad .center-btn{width:28px;height:28px}
+  .dpad{grid-template-columns:28px 28px 28px;grid-template-rows:28px 28px 28px}
+  .fn-btns button{padding:5px 8px;font-size:10px}
+  .pokeball{width:32px;height:32px}
+  .ball-tray{gap:6px}
+}
+</style>
+</head>
+<body>
+
+<div class="pokedex">
+  <!-- 指示灯 -->
+  <div class="dex-lights">
+    <div class="dex-light blue"></div>
+    <div class="dex-light red"></div>
+    <div class="dex-light yellow"></div>
+    <div class="dex-light green"></div>
+  </div>
+
+  <!-- 屏幕区 -->
+  <div class="screen-bezel">
+    <div class="screen" id="screen">
+      <div class="screen-header">
+        <span class="user-label" id="pokeNameLabel">皮卡丘</span>
+        <span class="mood" id="moodIcon">😊</span>
+      </div>
+      <div class="summon-fx" id="summonFx"><div class="beam"></div></div>
+      <canvas id="c"></canvas>
+    </div>
+  </div>
+
+  <!-- 控制区 -->
+  <div class="controls">
+    <div class="dpad">
+      <div class="empty"></div>
+      <button onclick="changeMood()" title="心情">▲</button>
+      <div class="empty"></div>
+      <button onclick="prevPkmn()" title="上一个">◀</button>
+      <button class="center-btn" onclick="summonCurrent()" title="召唤"></button>
+      <button onclick="nextPkmn()" title="下一个">▶</button>
+      <div class="empty"></div>
+      <button onclick="cycleBg()" title="切换背景">▼</button>
+      <div class="empty"></div>
+    </div>
+    <div class="fn-btns">
+      <button onclick="cycleBg()">🎨 场景</button>
+      <button id="musicBtn" onclick="toggleMusic()">🎵</button>
+    </div>
+  </div>
+
+  <!-- 精灵球选择盘 -->
+  <div class="ball-tray" id="ballTray"></div>
+</div>
+
+<div id="bubble"></div>
+
+<script src="sprites.js"></script>
+<script>
+// ==============================
+// 本地状态 (localStorage)
+// ==============================
+function saveState(){
+  localStorage.setItem('pokedex_state',JSON.stringify({
+    pkmn:curPkmn, happiness:S.happiness, bg:S.bg
+  }));
+}
+function loadState(){
+  try{
+    const d=JSON.parse(localStorage.getItem('pokedex_state'));
+    if(d){
+      curPkmn=d.pkmn||'pikachu';S.happiness=d.happiness||2;S.bg=d.bg||'night';
+    }
+  }catch(e){}
+}
+loadState();
+
+// ==============================
+// 常量
+// ==============================
+const PK_LIST=['pikachu','eevee','jigglypuff','bulbasaur','charmander','squirtle'];
+const PK_NAME={pikachu:'皮卡丘',eevee:'伊布',jigglypuff:'胖丁',bulbasaur:'妙蛙种子',charmander:'小火龙',squirtle:'杰尼龟'};
+const PK_CRY={pikachu:'Pika!',eevee:'Bui!',jigglypuff:'Purin~',bulbasaur:'Dane!',charmander:'Char!',squirtle:'Kame!'};
+const PK_COLOR={pikachu:'#F7D354',eevee:'#C4A47A',jigglypuff:'#F8A8C8',bulbasaur:'#78C850',charmander:'#F08030',squirtle:'#6890F0'};
+const BG_LIST=['night','forest','ocean','sunset','snow','cave'];
+const BG_ICON={night:'🌙',forest:'🌲',ocean:'🌊',sunset:'🌅',snow:'❄️',cave:'💎'};
+const MOOD_MAP=['😶','🙂','😊','😄','🥰','💕'];
+
+// ==============================
+// Canvas
+// ==============================
+const c=document.getElementById('c'),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+let W,H;
+
+// ==============================
+// 状态（必须在 rs() 之前声明）
+// ==============================
+const S={x:0,y:0,tx:0,ty:0,facing:1,happiness:2,lastInteract:Date.now(),steps:0,particles:[],marker:null,autoTimer:0,sleeping:false,specialTimer:0,emote:'',emoteTimer:0,summoned:false,bg:'night'};
+function emit(x,y,n,c,m=1){for(let i=0;i<n;i++)S.particles.push({x,y,vx:(Math.random()-.5)*3,vy:-Math.random()*4*m,life:20+Math.random()*20,maxLife:40,color:c,size:1+Math.random()*2})}
+function updP(){for(let i=S.particles.length-1;i>=0;i--){const p=S.particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.life--;if(p.life<=0)S.particles.splice(i,1)}}
+
+function rs(){W=c.width=c.parentElement.clientWidth;H=c.height=c.parentElement.clientHeight;S.tx=W/2;S.ty=H*.55;S.x=W/2;S.y=H*.55}
+rs();window.addEventListener('resize',()=>{rs();initBgParticles()});
+
+// ==============================
+// 动画引擎
+// ==============================
+let curPkmn='pikachu',animFrame=0,animTimer=0,curAnim='idle';
+const ANIM_SPD={idle:6,walk:4,jump:5,happy:3,sleep:15};
+function getCurFrame(){const d=POKE_SPRITES[curPkmn];if(!d||!d._loaded)return null;const s=d[curAnim];return(s&&s._imgs)?s._imgs[animFrame%s.count]:null}
+function advanceAnim(){const s=ANIM_SPD[curAnim]||6;animTimer++;if(animTimer>=s){animTimer=0;animFrame++}}
+function setAnim(n){if(curAnim!==n){curAnim=n;animFrame=0;animTimer=0}}
+function switchPkmn(name){if(!POKE_SPRITES[name]._loaded)preloadPokeSprites(name);curPkmn=name;animFrame=0;animTimer=0;curAnim='idle';document.getElementById('pokeNameLabel').textContent=PK_NAME[name];saveState()}
+PK_LIST.forEach(n=>preloadPokeSprites(n));
+
+// ==============================
+// 状态（已前移至 rs() 之前）
+
+// ==============================
+// 背景图片 (Unsplash 真实图片)
+// ==============================
+const bgImages={};
+BG_LIST.forEach(s=>{const img=new Image();img.src='bg/'+s+'.jpg';bgImages[s]=img});
+
+// 背景粒子 (星空/萤火/气泡/雪花/水晶)
+let bgParts=[];
+function initBgParticles(){bgParts=[];const t=S.bg;const sc=t==='cave'?35:t==='sunset'?30:70;for(let i=0;i<sc;i++)bgParts.push({type:'star',x:Math.random()*W,y:Math.random()*H*.75,r:.2+Math.random()*1.4,ph:Math.random()*Math.PI*2,sp:.005+Math.random()*.015});
+if(t==='forest')for(let i=0;i<16;i++)bgParts.push({type:'firefly',x:Math.random()*W,y:Math.random()*H*.5+H*.15,r:1+Math.random()*2,ph:Math.random()*Math.PI*2,sp:.01+Math.random()*.025,vx:(Math.random()-.5)*.2,vy:(Math.random()-.5)*.2});
+if(t==='ocean')for(let i=0;i<14;i++)bgParts.push({type:'bubble',x:Math.random()*W,y:H*.4+Math.random()*H*.5,r:2+Math.random()*3,sp:.25+Math.random()*.4,ox:Math.random()*Math.PI*2});
+if(t==='snow')for(let i=0;i<45;i++)bgParts.push({type:'snow',x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2,sp:.25+Math.random()*.5,vx:(Math.random()-.5)*.25});
+if(t==='cave')for(let i=0;i<10;i++)bgParts.push({type:'crystal',x:Math.random()*W,y:H*.4+Math.random()*H*.35,h:6+Math.random()*16,ph:Math.random()*Math.PI*2,sp:.006+Math.random()*.012})}
+initBgParticles();
+
+function drawBg(){
+  const img=bgImages[S.bg];
+  if(img&&img.complete&&img.naturalWidth>0){ctx.drawImage(img,0,0,W,H)}
+  else{ctx.fillStyle='#0a0a18';ctx.fillRect(0,0,W,H)}
+  // 动态粒子
+  for(const p of bgParts){
+    if(p.type==='star'){p.ph+=p.sp;const a=.15+.3*Math.sin(p.ph);ctx.fillStyle=`rgba(220,220,250,${a})`;ctx.beginPath();ctx.arc(p.x%W,p.y%H,p.r,0,Math.PI*2);ctx.fill()}
+    else if(p.type==='firefly'){p.x+=p.vx;p.y+=p.vy;if(Math.random()<.012){p.vx=(Math.random()-.5)*.2;p.vy=(Math.random()-.5)*.2}p.ph+=p.sp;const a=.2+.35*Math.sin(p.ph);ctx.fillStyle=`rgba(200,255,120,${a})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.fillStyle=`rgba(200,255,120,${a*.2})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r*4,0,Math.PI*2);ctx.fill()}
+    else if(p.type==='bubble'){p.y-=p.sp;p.x+=Math.sin(Date.now()/1800+p.ox)*.35;if(p.y<-8){p.y=H+8;p.x=Math.random()*W}ctx.strokeStyle='rgba(160,220,250,.2)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.stroke()}
+    else if(p.type==='snow'){p.y+=p.sp;p.x+=p.vx+Math.sin(Date.now()/3000)*.35;if(p.y>H){p.y=-4;p.x=Math.random()*W}ctx.fillStyle='rgba(240,245,255,.55)';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+    else if(p.type==='crystal'){p.ph+=p.sp;const a=.08+.12*Math.sin(p.ph);ctx.fillStyle=`rgba(180,140,240,${a})`;ctx.fillRect(p.x-1,p.y-p.h,2,p.h);ctx.fillStyle=`rgba(180,140,240,${a*.25})`;ctx.beginPath();ctx.arc(p.x,p.y-p.h/2,p.r*2,0,Math.PI*2);ctx.fill()}
+  }
+}
+
+// ==============================
+// 绘制精灵
+// ==============================
+function drawPokemon(x,y,scl,fc){const f=getCurFrame();if(!f||!f.complete||f.naturalWidth===0)return;const w=f.naturalWidth,h=f.naturalHeight,sx=w*scl,sy=h*scl;ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(x,y+sy*.32,sx*.3,4,0,0,Math.PI*2);ctx.fill();ctx.save();ctx.translate(x,y);ctx.scale(fc,1);ctx.drawImage(f,-sx/2,-sy/2,sx,sy);ctx.restore()}
+function showEmote(e,d=35){S.emote=e;S.emoteTimer=d}
+function drawEmote(x,y){if(S.emoteTimer<=0)return;ctx.globalAlpha=Math.min(1,S.emoteTimer/15);ctx.font='16px sans-serif';ctx.fillText(S.emote,x+16,y-50);ctx.globalAlpha=1}
+function drawMarker(){if(!S.marker||S.marker.a<=0)return;ctx.globalAlpha=S.marker.a;ctx.fillStyle='#ffe066';const s=3;ctx.fillRect(S.marker.x-s,S.marker.y-1,s*2+1,3);ctx.fillRect(S.marker.x-1,S.marker.y-s,3,s*2+1);ctx.globalAlpha=1}
+
+// ==============================
+// 气泡 & 爱心
+// ==============================
+let bT=null;const bubEl=document.getElementById('bubble');
+function showBubble(t,d=2800){bubEl.textContent=t;bubEl.classList.add('show');clearTimeout(bT);bT=setTimeout(()=>bubEl.classList.remove('show'),d)}
+function updBub(){if(!bubEl.classList.contains('show'))return;const r=c.getBoundingClientRect();bubEl.style.left=(r.left+S.x)+'px';bubEl.style.top=(r.top+S.y-60)+'px'}
+function floatHeart(x,y){const el=document.createElement('div');el.className='float-heart';el.textContent='❤';el.style.left=x+'px';el.style.top=y+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1000)}
+
+// ==============================
+// 心情 & 召唤
+// ==============================
+const moodEl=document.getElementById('moodIcon');
+function updMood(){moodEl.textContent=MOOD_MAP[Math.min(5,S.happiness)];saveState()}
+function summon(){S.summoned=true;S.x=W/2;S.y=H*.52;S.tx=W/2;S.ty=H*.52;emit(W/2,H*.52,20,'#ffe066',2);emit(W/2,H*.52,12,'#fff',2.5);const fx=document.getElementById('summonFx');fx.classList.add('active');setTimeout(()=>fx.classList.remove('active'),700);setAnim('idle');showBubble('出来吧！'+PK_NAME[curPkmn]+'！ ⚡')}
+
+// ==============================
+// 音乐
+// ==============================
+let audioCtx=null,mg=null,at='star',mn=[],mp=false;
+function iA(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();mg=audioCtx.createGain();mg.gain.value=.04;mg.connect(audioCtx.destination)}
+function sM(){mn.forEach(n=>{try{n.stop()}catch(e){}});mn=[]}
+function startTrack(tk){if(!audioCtx)iA();if(!mp)return;sM();at=tk;const t=audioCtx.currentTime,g=audioCtx.createGain();g.gain.value=.6;g.connect(mg);
+if(tk==='star'){for(let i=0;i<3;i++){const o=audioCtx.createOscillator();o.type='sine';o.frequency.value=[130.81,196,261.63][i];const l=audioCtx.createOscillator();l.type='sine';l.frequency.value=.05+.015*i;const lg=audioCtx.createGain();lg.gain.value=2+i;l.connect(lg);lg.connect(o.frequency);l.start(t);const gg=audioCtx.createGain();gg.gain.value=.12-.03*i;o.connect(gg);gg.connect(g);o.start(t);mn.push(o,l)}}
+else if(tk==='rain'){const b=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.25;const s=audioCtx.createBufferSource();s.buffer=b;s.loop=true;const bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.5;const gg=audioCtx.createGain();gg.gain.value=.4;s.connect(bp);bp.connect(gg);gg.connect(g);s.start(t);mn.push(s)}
+else if(tk==='forest'){const o=audioCtx.createOscillator();o.type='sine';o.frequency.value=75;const gg=audioCtx.createGain();gg.gain.value=.06;const l=audioCtx.createOscillator();l.frequency.value=.12;const lg=audioCtx.createGain();lg.gain.value=18;l.connect(lg);lg.connect(o.frequency);l.start(t);o.connect(gg);gg.connect(g);o.start(t);mn.push(o,l);const iv=setInterval(()=>{if(at!=='forest'||!mp){clearInterval(iv);return}const bo=audioCtx.createOscillator();bo.type='sine';bo.frequency.setValueAtTime(1000+Math.random()*500,t);bo.frequency.exponentialRampToValueAtTime(700+Math.random()*300,t+.06);const bg=audioCtx.createGain();bg.gain.setValueAtTime(.03,t);bg.gain.exponentialRampToValueAtTime(.001,t+.1);bo.connect(bg);bg.connect(g);bo.start(t);bo.stop(t+.12)},1800+Math.random()*2500)}
+else if(tk==='night'){const o=audioCtx.createOscillator();o.type='sine';o.frequency.value=65.41;const gg=audioCtx.createGain();gg.gain.value=.08;o.connect(gg);gg.connect(g);o.start(t);mn.push(o)}
+else if(tk==='ocean'){const b=audioCtx.createBuffer(1,audioCtx.sampleRate*4,audioCtx.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++){d[i]=(Math.random()*2-1)*.18;if(i>0)d[i]=d[i]*.65+d[i-1]*.35}const s=audioCtx.createBufferSource();s.buffer=b;s.loop=true;const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=250;const gg=audioCtx.createGain();gg.gain.value=.35;s.connect(lp);lp.connect(gg);gg.connect(g);s.start(t);mn.push(s)}}
+function toggleMusic(){iA();mp=!mp;const btn=document.getElementById('musicBtn');if(mp){mg.gain.linearRampToValueAtTime(.04,audioCtx.currentTime+.4);startTrack(at);btn.textContent='🎵'}else{mg.gain.linearRampToValueAtTime(0,audioCtx.currentTime+.4);sM();btn.textContent='🔇'}}
+
+// ==============================
+// 背景切换
+// ==============================
+function cycleBg(){const i=BG_LIST.indexOf(S.bg);S.bg=BG_LIST[(i+1)%BG_LIST.length];saveState();initBgParticles();showBubble(BG_ICON[S.bg]+' '+{night:'星空',forest:'森林',ocean:'海洋',sunset:'黄昏',snow:'雪原',cave:'洞穴'}[S.bg])}
+
+// ==============================
+// 精灵球选择盘
+// ==============================
+function buildBallTray(){const t=document.getElementById('ballTray');t.innerHTML='';for(const n of PK_LIST){const b=document.createElement('div');b.className='pokeball'+(n===curPkmn?' active':'');b.innerHTML='<div class="inner"></div>';b.title=PK_NAME[n];b.addEventListener('click',()=>{t.querySelectorAll('.pokeball').forEach(x=>x.classList.remove('active'));b.classList.add('active');switchPkmn(n);S.happiness=2;S.sleeping=false;S.specialTimer=0;saveState();summon()});t.appendChild(b)}}
+setTimeout(buildBallTray,400);
+
+// ==============================
+// 主循环
+// ==============================
+function loop(){
+  advanceAnim();const dx=S.tx-S.x,dy=S.ty-S.y,dist=Math.hypot(dx,dy);
+  if(dist>2){setAnim('walk');S.sleeping=false;const sp=2.6;S.x+=(dx/dist)*sp;S.y+=(dy/dist)*sp;if(Math.abs(dx)>.5)S.facing=dx>0?1:-1;S.steps+=.06;if(Math.random()<.18)emit(S.x,S.y+28,1,'rgba(170,180,200,.4)')}
+  else{if(dist<=2&&curAnim==='walk'){S.x=S.tx;S.y=S.ty}if(S.specialTimer<=0&&!S.sleeping)setAnim('idle')}
+  if(S.specialTimer>0){S.specialTimer--;if(S.specialTimer<=0)setAnim('idle')}
+  if(S.emoteTimer>0)S.emoteTimer--;
+  if(S.marker){S.marker.a-=.015;if(S.marker.a<=0)S.marker=null}
+  if(Date.now()-S.lastInteract>120000&&dist<=2&&!S.sleeping){S.sleeping=true;setAnim('sleep');showEmote('😴',60)}
+  if(S.sleeping&&Date.now()-S.lastInteract<120000){S.sleeping=false;setAnim('idle');showEmote('😊',30)}
+  if(Date.now()-S.lastInteract>100000&&S.happiness>0&&Math.random()<.00025)S.happiness--;
+  if(dist<=2&&!S.sleeping&&S.specialTimer<=0){S.autoTimer++;if(S.autoTimer>140+Math.random()*300){S.autoTimer=0;const m=80;S.tx=m+Math.random()*(W-m*2);S.ty=H*.38+Math.random()*H*.22}}
+  updP();ctx.clearRect(0,0,W,H);drawBg();
+  for(const p of S.particles){ctx.globalAlpha=p.life/p.maxLife;ctx.fillStyle=p.color;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size)}ctx.globalAlpha=1;
+  drawMarker();if(S.summoned)drawPokemon(S.x,S.y,3.2,S.facing);drawEmote(S.x,S.y);updBub();updMood();
+  requestAnimationFrame(loop);
+}
+
+// ==============================
+// D-Pad 按钮
+// ==============================
+function prevPkmn(){const i=PK_LIST.indexOf(curPkmn);const n=PK_LIST[(i-1+PK_LIST.length)%PK_LIST.length];switchPkmn(n);S.happiness=2;S.sleeping=false;S.specialTimer=0;saveState();summon();buildBallTray()}
+function nextPkmn(){const i=PK_LIST.indexOf(curPkmn);const n=PK_LIST[(i+1)%PK_LIST.length];switchPkmn(n);S.happiness=2;S.sleeping=false;S.specialTimer=0;saveState();summon();buildBallTray()}
+function summonCurrent(){summon()}
+function changeMood(){S.happiness=Math.min(5,S.happiness+1);emit(S.x,S.y-20,5,'#ffe066');showBubble('心情变好啦~');saveState()}
+
+// ==============================
+// 触摸交互
+// ==============================
+function interact(x,y,type){
+  if(!S.summoned)return;
+  if(S.sleeping){S.sleeping=false;setAnim('idle');showEmote('😊',30)}
+  const r=c.getBoundingClientRect(),cx=x-r.left,cy=y-r.top;
+  S.tx=cx;S.ty=cy;S.lastInteract=Date.now();S.autoTimer=0;
+  const d2=Math.hypot(cx-S.x,cy-S.y);
+  if(type==='click'){S.happiness=Math.min(5,S.happiness+1);S.marker={x:cx,y:cy,a:1};emit(cx,cy,6,'#ffe066');if(d2<50){setAnim('happy');S.specialTimer=30;emit(S.x,S.y-30,7,PK_COLOR[curPkmn]);showEmote('✨',35)}}
+  if(type==='dblclick'){S.happiness=Math.min(5,S.happiness+2);floatHeart(x,y-20);emit(cx,cy,14,'#ff8fa0');if(d2<50){setAnim('happy');S.specialTimer=35;emit(S.x,S.y-35,18,'#ff90b0');showEmote('💕',50)}showBubble(PK_CRY[curPkmn]+' ❤')}
+}
+c.addEventListener('click',e=>{e.preventDefault();interact(e.clientX,e.clientY,'click')});
+c.addEventListener('dblclick',e=>{e.preventDefault();interact(e.clientX,e.clientY,'dblclick')});
+c.addEventListener('touchstart',e=>{if(e.touches.length===1)interact(e.touches[0].clientX,e.touches[0].clientY,'click')},{passive:false});
+
+// ==============================
+// 启动
+// ==============================
+S.summoned=true;
+buildBallTray();initBgParticles();summon();
+document.getElementById('pokeNameLabel').textContent=PK_NAME[curPkmn];
+moodEl.textContent=MOOD_MAP[Math.min(5,S.happiness)];
+document.addEventListener('click',()=>{if(!audioCtx)iA()},{once:true});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
